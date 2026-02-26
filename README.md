@@ -1,87 +1,87 @@
 # Voice Input
 
-A macOS menu bar app that lets you input text by voice into any application. Works with AI tools (Claude Code, ChatGPT, Gemini), native apps (Notes, TextEdit), web browsers, and terminal emulators.
+macOS 메뉴 바 앱으로, 음성을 텍스트로 변환하여 어떤 앱에든 입력할 수 있습니다.
+AI 도구(Claude Code, ChatGPT, Gemini), 네이티브 앱(Notes, TextEdit), 웹 브라우저, 터미널 등에서 동작합니다.
 
 ## Features
 
-- **Global hotkey** (⌥+Space) to toggle recording from any app
-- **Apple Speech Recognition** — on-device, supports English and Korean
-- **Whisper (Default)** — local whisper.cpp with base model (~150MB), fast
-- **Whisper (Better)** — local whisper.cpp with small model (~500MB), higher accuracy
-- **Smart text insertion** — uses Accessibility API for native apps, clipboard fallback for terminals
-- **Menu bar app** — stays out of your way, shows recording state via icon color
+- **Global Hotkey** — ⌥+Space로 어디서든 녹음 시작/중지
+- **Whisper** — 로컬 whisper.cpp 기반, 빠르고 정확한 음성 인식
+- **Apple Speech** — 온디바이스 Apple 음성 인식 (영어/한국어)
+- **Smart Text Insertion** — Accessibility API로 네이티브 앱에 직접 입력, 터미널은 클립보드 fallback
+- **Menu Bar App** — 메뉴 바 아이콘으로 상태 표시 (회색: 대기, 빨강: 녹음 중, 주황: 처리 중)
 
 ## Requirements
 
-- macOS 13.0 (Ventura) or later
-- Microphone permission
-- Speech Recognition permission
-- Accessibility permission (for text insertion via AX API)
+- macOS 13.0 (Ventura) 이상
+- 마이크 권한
+- 음성 인식 권한
+- 손쉬운 사용(Accessibility) 권한
 
 ## Installation
 
 ### From DMG
 
-1. Download `VoiceInput.dmg` from [Releases](https://github.com/user/voice-input/releases)
-2. Open the DMG and drag `VoiceInput.app` to Applications
-3. Launch Voice Input — grant permissions when prompted
-4. Enable Accessibility access in System Settings > Privacy & Security > Accessibility
+1. [Releases](https://github.com/yongpark77/voice-input/releases)에서 `VoiceInput.dmg` 다운로드
+2. DMG를 열고 `VoiceInput.app`을 Applications로 드래그
+3. 실행 후 권한 요청 승인
+4. 시스템 설정 > 개인정보 보호 및 보안 > 손쉬운 사용에서 접근 허용
 
 ### Build from Source
 
 ```bash
-# Clone and build
-git clone https://github.com/user/voice-input.git
+git clone https://github.com/yongpark77/voice-input.git
 cd voice-input
 make run
 ```
 
 ## Usage
 
-1. Press **⌥+Space** (or click the menu bar icon) to start recording
-2. Speak naturally — text appears in the currently focused app
-3. Press **⌥+Space** again to stop recording and insert the text
-4. Click the menu bar icon > **Settings** to change language or shortcut
-
-### Menu Bar Icon States
-
-| Color | State |
-|-------|-------|
-| Gray | Idle — ready to record |
-| Red | Recording — listening to your speech |
-| Orange | Processing — converting speech to text |
+1. **⌥+Space**를 눌러 녹음 시작
+2. 자연스럽게 말하기
+3. **⌥+Space**를 다시 눌러 녹음 중지 — 텍스트가 현재 포커스된 앱에 입력됨
+4. 메뉴 바 아이콘 > **Settings**에서 언어, 엔진, 단축키 변경 가능
 
 ## Settings
 
-Open via menu bar icon > Settings, or **⌘,**
+메뉴 바 아이콘 > Settings (또는 **⌘,**)
 
-- **Engine**: Apple Speech, Whisper (Default), or Whisper (Better)
-- **Language**: English (US) or 한국어
-- **Shortcut**: Customize the global hotkey (default: ⌥+Space)
+| 설정 | 옵션 |
+|------|------|
+| Engine | Apple Speech / Whisper |
+| Language | English (US) / 한국어 |
+| Shortcut | 글로벌 단축키 (기본: ⌥+Space) |
 
 ## Development
 
 ```bash
-make setup    # Resolve SPM dependencies
-make build    # Build release .app bundle
-make debug    # Build debug .app bundle
-make run      # Build and launch
-make clean    # Remove build artifacts
-make package  # Create DMG for distribution
-
-# Whisper setup
-make setup-whisper        # Install whisper.cpp + base model (~150MB)
-make setup-whisper-small  # Install whisper.cpp + small model (~500MB)
-make uninstall-whisper-small  # Remove small model only
-make uninstall-whisper    # Remove all whisper data (~/.voiceinput)
+make setup              # SPM 의존성 해결
+make build              # Release .app 빌드
+make debug              # Debug .app 빌드
+make run                # 빌드 후 실행
+make clean              # 빌드 산출물 제거
+make package            # 배포용 DMG 생성
+make setup-whisper      # whisper.cpp + small 모델 설치
+make uninstall-whisper  # whisper 데이터 제거 (~/.voiceinput)
 ```
 
 ## Architecture
 
-- **Build system**: Swift Package Manager + shell script for .app bundle assembly
-- **Text insertion**: AXUIElement API (native apps) → Clipboard + ⌘V fallback (terminals)
-- **Global hotkey**: [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) library
-- **No sandbox**: Required for AXUIElement/CGEvent access. Distributed via DMG/Homebrew, not App Store.
+```
+Sources/VoiceInput/
+├── App/            # 진입점, AppDelegate, AppState (상태 머신)
+├── Audio/          # AVAudioEngine 캡처, 권한 관리
+├── Speech/         # SFSpeechRecognizer, Whisper 연동
+├── TextInsertion/  # AXUIElement + 클립보드 fallback
+├── HotKey/         # KeyboardShortcuts 연동
+├── UI/             # MenuBarManager, Settings 뷰
+└── Settings/       # UserDefaults 래퍼
+```
+
+- **Build**: Swift Package Manager + 셸 스크립트로 .app 번들 조립
+- **Text Insertion**: AXUIElement API (네이티브 앱) → Clipboard + ⌘V (터미널)
+- **Global Hotkey**: [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) v1.10.0
+- **No Sandbox**: AXUIElement/CGEvent 접근을 위해 샌드박스 비활성화. DMG로 배포.
 
 ## License
 
