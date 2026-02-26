@@ -1,0 +1,15 @@
+# Build artifacts
+.build/
+build/
+Distribution/
+
+# macOS
+.DS_Store
+
+# Xcode
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+
+# SPM
+.swiftpm/
